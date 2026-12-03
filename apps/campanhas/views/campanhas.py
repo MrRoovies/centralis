@@ -32,6 +32,7 @@ def painel_campanhas(request):
             campanha__distribuicao_ativa=True,
             campanha__empresa=request.empresa,
             campanha__carteira=usuario.agente.carteira,
+            ativo=True,
         ).order_by('campanha__modo_atendimento')
     )
 
@@ -123,7 +124,6 @@ def proximo_cliente(request, id_campanha):
                 proximo.save()
             return JsonResponse({"fim_da_fila": False, "messages": mensagens}, status=400)
 
-
         situacao_curso = situacoes.filter(tipo="CURSO").first()
         proximo.agente_responsavel = usuario
         proximo.agenda = resultado["agenda"]
@@ -138,6 +138,7 @@ def proximo_cliente(request, id_campanha):
                 "agenda" : { "success": ["Retomando Atendimento"] }
             }
         }
+
 
     # Carregar cliente com prefetch para o template
     cliente = get_object_or_404(
@@ -168,6 +169,8 @@ def proximo_cliente(request, id_campanha):
         pk=proximo.cliente.id,
         empresa=request.empresa,
     )
+
+    
 
     restantes = CampanhaService.restantes_mailing(campanha)
     whats_app_message = service.mensagemWhats_app(campanha, cliente)
@@ -391,28 +394,27 @@ def listar_tags(request):
 
 @login_required
 @require_POST
-def discar(request):
+def discar(request, data):
     # Em produção, estes dois valores vêm do seu CRM/integração,
     # não de input() — aqui está assim só para teste manual.
-    if request.body:
-        discador = DiscadorService
-        data = json.loads(request.body)
-        user_email = request.user.email
+    
+    discador = DiscadorService
+    user_email = request.user.email
 
-        dial_string = data.get("fone")
- 
-        # 1. Autenticação (troca do PAT por access_token)
-        token_data = discador.exchange_pat_for_token()
-        access_token = token_data["access_token"]
-    
-        # 2. Conta
-        account_key = discador.get_account_key(access_token)
-    
-        # 3. Resolve o e-mail do CRM para o userKey do GoTo, depois para a lineId
-        user_key = discador.find_user_key_by_email(access_token, account_key, user_email)
-        line_id = discador.get_line_id_by_user_key(access_token, account_key, user_key)
-    
-        # 4. Discagem
-        result = discador.make_call(access_token, line_id, dial_string)
-        print(result)
+    dial_string = data.get("fone")
+
+    # 1. Autenticação (troca do PAT por access_token)
+    token_data = discador.exchange_pat_for_token()
+    access_token = token_data["access_token"]
+
+    # 2. Conta
+    account_key = discador.get_account_key(access_token)
+
+    # 3. Resolve o e-mail do CRM para o userKey do GoTo, depois para a lineId
+    user_key = discador.find_user_key_by_email(access_token, account_key, user_email)
+    line_id = discador.get_line_id_by_user_key(access_token, account_key, user_key)
+
+    # 4. Discagem
+    result = discador.make_call(access_token, line_id, dial_string)
+    print(result)
  
