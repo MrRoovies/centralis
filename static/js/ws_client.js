@@ -89,12 +89,14 @@ class AppSocket {
     }
 }
 
-const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-
-const ws = new AppSocket({
-  url: local
-    ? 'ws://localhost:8765/ws'
-    : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`,
-  getToken: async () => (await fetch('/api/ws-token/')).json().then(r => r.token),
-});
+const ws = (() => {
+  const h = location.hostname;
+  const local = h === 'localhost' || h === '127.0.0.1' || h.endsWith('.localhost');
+  return new AppSocket({
+    url: local
+      ? 'ws://localhost:8765/ws'
+      : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`,
+    getToken: async () => (await fetch('/api/ws-token/')).json().then(r => r.token),
+  });
+})();
 ws.on('conectado', (d) => console.log('WS online', d));

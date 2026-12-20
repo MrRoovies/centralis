@@ -1,5 +1,6 @@
 
 from django.urls import path
+from .webhooks.goto_webhook import webhook_goto
 from . import views
 
 urlpatterns = [
@@ -10,4 +11,5 @@ urlpatterns = [
 
     # urls.py
     path("api/ws-token/", views.ws_token, name="ws_token"),
+    path("webhooks/goto/<str:segredo>/", webhook_goto, name="webhook_goto"),
 ]
